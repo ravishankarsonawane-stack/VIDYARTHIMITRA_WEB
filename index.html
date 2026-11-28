@@ -687,7 +687,7 @@ function runReconciliationAudit(){
   let allocationText=items.reduce((map,x)=>{map[x.month]=(map[x.month]||0)+Number(x.amount||0);return map;},{});
   let allocationHtml=Object.entries(allocationText).map(([m,a])=>esc(m)+' ₹'+Number(a).toLocaleString('en-IN')).join(' + ');
   let receipt=items.map(x=>x.receipt).filter(Boolean).join(', ');
-  return '<tr><td colspan="7" style="padding:8px 5px;border-bottom:0"><div style="background:#eaf3ff;border:1px solid #d3e4fa;border-radius:12px;padding:12px 13px;color:#173b68"><div style="font-size:16px;font-weight:800">📅 '+esc(p.date||'—')+' — ₹'+amount.toLocaleString('en-IN')+' जमा</div><div style="margin-top:5px;font-weight:600">('+allocationHtml+')</div><div style="font-size:13px;margin-top:6px;color:#365b82">'+esc(p.mode||'—')+' · पावती क्र. '+esc(receipt||'—')+'</div>'+(p.note?'<div style="font-size:13px;margin-top:4px;color:#365b82">टीप: '+esc(p.note)+'</div>')+'</div></td></tr>';
+  return '<tr><td colspan="7" style="padding:8px 5px;border-bottom:0"><div style="background:#eaf3ff;border:1px solid #d3e4fa;border-radius:12px;padding:12px 13px;color:#173b68"><div style="font-size:16px;font-weight:800">📅 '+esc(p.date||'—')+' — ₹'+amount.toLocaleString('en-IN')+' जमा</div><div style="margin-top:5px;font-weight:600">('+allocationHtml+')</div><div style="font-size:13px;margin-top:6px;color:#365b82">'+esc(p.mode||'—')+' · पावती क्र. '+esc(receipt||'—')+'</div>'+(p.note?'<div style="font-size:13px;margin-top:4px;color:#365b82">टीप: '+esc(p.note)+'</div>':'')+'</div></td></tr>';
  }).join('');
  let html='<div class="card" id="studentDetail">'+
  '<h2>👨‍🎓 '+esc(s.name)+'</h2>'+
