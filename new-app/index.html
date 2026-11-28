@@ -37,7 +37,9 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px;bor
 <script>
 const KEY='vmSafeDataV1',BK='vmSafeBackupsV1';
 const fresh=()=>({students:[],payments:[],createdAt:new Date().toISOString(),schema:1});
-let data;try{data=JSON.parse(localStorage.getItem(KEY)||'null')||fresh()}catch{data=fresh()}
+let data;try{const loaded=JSON.parse(localStorage.getItem(KEY)||'null');data=(loaded&&Array.isArray(loaded.students)&&Array.isArray(loaded.payments))?loaded:fresh()}catch{data=fresh()}
+window.addEventListener('error',function(ev){const st=document.getElementById('saveStatus');if(st)st.textContent='अॅपमध्ये त्रुटी: '+(ev.message||'स्क्रिप्ट सुरू झाली नाही')+' — बटणांचे काम थांबले असू शकते.';});
+window.addEventListener('unhandledrejection',function(ev){const st=document.getElementById('saveStatus');if(st)st.textContent='अॅपमध्ये त्रुटी: '+(ev.reason?.message||String(ev.reason||'अज्ञात'))});
 let backups=[];try{backups=JSON.parse(localStorage.getItem(BK)||'[]');if(!Array.isArray(backups))backups=[];backups=backups.slice(0,3);localStorage.setItem(BK,JSON.stringify(backups))}catch{backups=[];try{localStorage.removeItem(BK)}catch{}}
 const money=n=>'₹'+(Number(n)||0).toLocaleString('en-IN');const dateToday=()=>new Date().toISOString().slice(0,10);
 const academicMonthNames=['जून','जुलै','ऑगस्ट','सप्टेंबर','ऑक्टोबर','नोव्हेंबर','डिसेंबर','जानेवारी','फेब्रुवारी','मार्च','एप्रिल','मे'];
