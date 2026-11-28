@@ -1,0 +1,191 @@
+name: Build VidyarthiMitra Plan B Android APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "plan-b/**"
+      - "plan-b-android/**"
+      - ".github/workflows/plan-b-android.yml"
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - name: Install Capacitor
+        working-directory: plan-b-android
+        run: npm install
+      - name: Copy Plan B web app
+        working-directory: plan-b-android
+        run: |
+          mkdir -p www
+          cp ../plan-b/index.html www/index.html
+      - name: Create Android project
+        working-directory: plan-b-android
+        run: npx cap add android
+      - name: Configure app version
+        working-directory: plan-b-android
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,re
+          p=Path('android/app/build.gradle')
+          s=p.read_text()
+          s=re.sub(r'\\bversionCode\\s+\\d+', 'versionCode '+os.environ['BUILD_NUMBER'],s,count=1)
+          s=re.sub(r'\\bversionName\\s+"[^"]+"', 'versionName "1.0.'+os.environ['BUILD_NUMBER']+'"',s,count=1)
+          p.write_text(s)
+          PY
+      - name: Add native nightly backup and in-app updater bridge
+        working-directory: plan-b-android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('android/app/build.gradle')
+          s=p.read_text()
+          s=s.replace('dependencies {', 'dependencies {\\n    implementation "androidx.work:work-runtime:2.9.1"',1)
+          p.write_text(s)
+          manifest=Path('android/app/src/main/AndroidManifest.xml')
+          m=manifest.read_text().replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\\n    <application',1)
+          manifest.write_text(m)
+          PY
+          mkdir -p android/app/src/main/java/com/vidyarthimitra/planb
+          cat > android/app/src/main/java/com/vidyarthimitra/planb/PlanBWorker.java <<'JAVA'
+          package com.vidyarthimitra.planb;
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import android.os.Environment;
+          import androidx.annotation.NonNull;
+          import androidx.work.Worker;
+          import androidx.work.WorkerParameters;
+          import org.json.JSONObject;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.text.SimpleDateFormat;
+          import java.util.Date;
+          import java.util.Locale;
+          public class PlanBWorker extends Worker {
+            public PlanBWorker(@NonNull Context c,@NonNull WorkerParameters p){super(c,p);}
+            @NonNull public Result doWork(){
+              try {
+                SharedPreferences sp=getApplicationContext().getSharedPreferences("planb",Context.MODE_PRIVATE);
+                String json=sp.getString("last_snapshot_json",null);
+                if(json==null||json.isEmpty()) return Result.success();
+                File dir=new File(getApplicationContext().getExternalFilesDir(null),"VidyarthiMitraPlanB");
+                if(!dir.exists()&&!dir.mkdirs()) return Result.retry();
+                String stamp=new SimpleDateFormat("yyyy-MM-dd_HHmm",Locale.US).format(new Date());
+                File f=new File(dir,"PlanB_"+stamp+".json");
+                try(FileOutputStream out=new FileOutputStream(f)){out.write(json.getBytes("UTF-8"));out.flush();}
+                return Result.success();
+              } catch(Exception e){return Result.retry();}
+            }
+          }
+          JAVA
+          cat > android/app/src/main/java/com/vidyarthimitra/planb/MainActivity.java <<'JAVA'
+          package com.vidyarthimitra.planb;
+          import android.os.Bundle;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.os.Build;
+          import androidx.core.content.FileProvider;
+          import androidx.work.*;
+          import com.getcapacitor.BridgeActivity;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.util.concurrent.TimeUnit;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          public class MainActivity extends BridgeActivity {
+            @Override public void onCreate(Bundle b){super.onCreate(b);
+              WebView w=getBridge().getWebView();
+              w.addJavascriptInterface(new PlanBBridge(this),"PlanBNative");
+              scheduleDailyBackup();
+              w.evaluateJavascript("window.PlanBAndroid=true;",null);
+            }
+            private void scheduleDailyBackup(){
+              PeriodicWorkRequest req=new PeriodicWorkRequest.Builder(PlanBWorker.class,24,TimeUnit.HOURS).setInitialDelay(12,TimeUnit.HOURS).build();
+              WorkManager.getInstance(this).enqueueUniquePeriodicWork("planb-nightly-backup",ExistingPeriodicWorkPolicy.UPDATE,req);
+            }
+            public class PlanBBridge {
+              Context c; PlanBBridge(Context x){c=x;}
+              @JavascriptInterface public void cacheSnapshot(String json){c.getSharedPreferences("planb",0).edit().putString("last_snapshot_json",json).apply();}
+              @JavascriptInterface public String appVersion(){try{return c.getPackageManager().getPackageInfo(c.getPackageName(),0).versionName;}catch(Exception e){return "0";}}
+              @JavascriptInterface public String checkAndDownloadUpdate(){
+                try{
+                  HttpURLConnection api=(HttpURLConnection)new URL("https://api.github.com/repos/ravishankarsonawane-stack/VIDYARTHIMITRA_WEB/releases/latest").openConnection();
+                  api.setRequestProperty("Accept","application/vnd.github+json");api.setConnectTimeout(15000);api.setReadTimeout(15000);
+                  java.util.Scanner sc=new java.util.Scanner(api.getInputStream(),"UTF-8").useDelimiter("\\\\A");String json=sc.hasNext()?sc.next():"";api.disconnect();
+                  JSONObject rel=new JSONObject(json);String tag=rel.optString("tag_name");JSONArray assets=rel.optJSONArray("assets");String apkUrl=null;
+                  if(assets!=null)for(int i=0;i<assets.length();i++){JSONObject a=assets.getJSONObject(i);if(a.optString("name").endsWith(".apk")){apkUrl=a.optString("browser_download_url");break;}}
+                  if(apkUrl==null)return "NO_APK";
+                  String current=appVersion();String remote=tag.replaceAll("[^0-9.]","");if(remote.equals(current)||remote.isEmpty())return "UP_TO_DATE:"+current;
+                  File apk=new File(c.getExternalFilesDir(null),"planb-update.apk");HttpURLConnection dl=(HttpURLConnection)new URL(apkUrl).openConnection();dl.setConnectTimeout(20000);dl.setReadTimeout(30000);
+                  try(java.io.InputStream in=dl.getInputStream();FileOutputStream out=new FileOutputStream(apk)){byte[] buf=new byte[8192];int n;while((n=in.read(buf))>0)out.write(buf,0,n);}dl.disconnect();
+                  Uri uri=FileProvider.getUriForFile(c,c.getPackageName()+".provider",apk);Intent it=new Intent(Intent.ACTION_VIEW);it.setDataAndType(uri,"application/vnd.android.package-archive");it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_GRANT_READ_URI_PERMISSION);c.startActivity(it);return "INSTALL_PROMPT:"+tag;
+                }catch(Exception e){return "ERROR:"+e.getMessage();}
+              }
+            }
+          }
+          JAVA
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest=Path('android/app/src/main/AndroidManifest.xml')
+          s=manifest.read_text()
+          provider='''<provider android:name="androidx.core.content.FileProvider" android:authorities="com.vidyarthimitra.planb.provider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/></provider>'''
+          s=s.replace('</application>',provider+'\\n</application>')
+          manifest.write_text(s)
+          p=Path('android/app/src/main/res/xml/file_paths.xml')
+          p.parent.mkdir(parents=True,exist_ok=True)
+          p.write_text('<paths><external-files-path name="external_files" path="."/></paths>')
+          PY
+      - name: Add in-app update check UI
+        working-directory: plan-b-android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('www/index.html')
+          s=p.read_text(encoding='utf-8')
+          injection='''<section class="card"><h2>📲 अॅप अपडेट</h2><p class="muted">नवीन आवृत्ती उपलब्ध असल्यास अॅपमधूनच तपासून इंस्टॉल करा. Android अंतिम परवानगी विचारेल.</p><button class="btn secondary" id="planbUpdateBtn" onclick="planbCheckUpdate()">Update तपासा</button><div id="planbUpdateMsg" class="status"></div></section><script>function planbCheckUpdate(){const el=document.getElementById('planbUpdateMsg');if(!window.PlanBNative){el.textContent='ही सुविधा APK आवृत्तीमध्ये उपलब्ध होईल.';return;}el.textContent='अपडेट तपासत आहे…';try{const res=PlanBNative.checkAndDownloadUpdate();el.textContent=res.startsWith('UP_TO_DATE')?'अॅप अद्ययावत आहे.':res.startsWith('INSTALL_PROMPT')?'नवीन अपडेट डाउनलोड झाले. Android install पुष्टी करा.':res.startsWith('NO_APK')?'नवीन APK release उपलब्ध नाही.':res.startsWith('ERROR')?'Update तपासता आला नाही: '+res.slice(6):res;}catch(e){el.textContent='Update तपासता आला नाही.';}}</script>'''
+          s=s.replace('</main>',injection+'</main>')
+          s=s.replace('async function backupNow(label=\'Manual backup\'){', 'async function backupNow(label=\'Manual backup\'){')
+          s=s.replace('current=dbdata;const snap=await saveSnap', 'current=dbdata;if(window.PlanBNative)try{PlanBNative.cacheSnapshot(JSON.stringify(dbdata))}catch(e){}const snap=await saveSnap')
+          p.write_text(s,encoding='utf-8')
+          PY
+      - name: Build APK (debug signed, for initial test)
+        working-directory: plan-b-android/android
+        run: ./gradlew assembleDebug
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VidyarthiMitra-PlanB-Android-APK
+          path: plan-b-android/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish release for in-app updater
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: planb-v1.0.${{ github.run_number }}
+          name: Plan B v1.0.${{ github.run_number }}
+          body: |
+            VidyarthiMitra Plan B backup Android app.
+            Updates are offered inside the app; Android install confirmation is required.
+          files: plan-b-android/android/app/build/outputs/apk/debug/app-debug.apk
+          make_latest: true
