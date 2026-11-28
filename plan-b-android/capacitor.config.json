@@ -1,0 +1,8 @@
+{
+  "appId": "com.vidyarthimitra.planb",
+  "appName": "VidyarthiMitra Plan B",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
