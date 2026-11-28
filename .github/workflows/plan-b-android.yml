@@ -112,7 +112,6 @@ jobs:
             }
           }
           JAVA
-          PY
       - name: Add in-app update UI and cache snapshots
         working-directory: plan-b-android
         run: |
