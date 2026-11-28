@@ -62,7 +62,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           p=Path('android/app/build.gradle')
-          s=p.read_text().replace('dependencies {','dependencies {\\n    implementation "androidx.work:work-runtime:2.9.1"',1)
+          s=p.read_text().replace('dependencies {','dependencies {\n    implementation "androidx.work:work-runtime:2.9.1"',1)
           s += '''
           android {
             signingConfigs {
