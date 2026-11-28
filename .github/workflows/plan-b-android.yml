@@ -78,8 +78,8 @@ jobs:
           '''
           p.write_text(s)
           manifest=Path('android/app/src/main/AndroidManifest.xml')
-          s=manifest.read_text().replace('<application','<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\\n    <application',1)
-          s=s.replace('</application>','<provider android:name="androidx.core.content.FileProvider" android:authorities="com.vidyarthimitra.planb.provider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/></provider>\\n</application>')
+          s=manifest.read_text().replace('<application','<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>'+chr(10)+'    <application',1)
+          s=s.replace('</application>','<provider android:name="androidx.core.content.FileProvider" android:authorities="com.vidyarthimitra.planb.provider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/></provider>'+chr(10)+'</application>')
           manifest.write_text(s)
           xml=Path('android/app/src/main/res/xml/file_paths.xml');xml.parent.mkdir(parents=True,exist_ok=True);xml.write_text('<paths><external-files-path name="external_files" path="."/></paths>')
           PY
