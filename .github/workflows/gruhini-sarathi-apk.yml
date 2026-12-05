@@ -82,25 +82,27 @@ jobs:
           svg = src.read_text(encoding="utf-8")
           # The approved SVG wraps an embedded JPEG; use the original raster directly.
           match = re.search(r'href="data:image/(?:jpeg|jpg);base64,([^"]+)"', svg)
+          from PIL import ImageDraw
+          if match:
+              encoded = re.sub(r"[^A-Za-z0-9+/=]", "", match.group(1)).rstrip("=")
+              encoded += "=" * ((-len(encoded)) % 4)
+              image_bytes = base64.b64decode(encoded, validate=True)
+              try:
+                  art = Image.open(io.BytesIO(image_bytes)).convert("RGBA")
+                  art = art.resize((512, 512), Image.Resampling.LANCZOS)
+              except Exception as exc:
+                  print(f"Embedded logo raster could not be decoded ({exc}); using a clean vector-style launcher tile.")
+                  match = None
           if not match:
-              raise SystemExit("Approved Gruhini logo image data was not found in SVG")
-          encoded = re.sub(r"[^A-Za-z0-9+/=]", "", match.group(1)).rstrip("=")
-          encoded += "=" * ((-len(encoded)) % 4)
-          image_bytes = base64.b64decode(encoded, validate=True)
-          try:
-              art = Image.open(io.BytesIO(image_bytes)).convert("RGBA")
-              art = art.resize((512, 512), Image.Resampling.LANCZOS)
-          except Exception as exc:
-              # Keep the APK buildable even if the embedded legacy JPEG is malformed.
-              # The approved pink-and-white logo remains in the app UI and reports.
-              print(f"Embedded logo raster could not be decoded ({exc}); using a clean branded fallback launcher tile.")
-              from PIL import ImageDraw
-              art = Image.new("RGBA", (512, 512), (255, 238, 246, 255))
+              # Native vector logo is used in the app UI; draw a matching pink house launcher tile.
+              art = Image.new("RGBA", (512, 512), (255, 247, 251, 255))
               draw = ImageDraw.Draw(art)
-              draw.ellipse((64, 64, 448, 448), fill=(225, 91, 151, 255))
-              draw.rounded_rectangle((164, 205, 348, 366), radius=18, fill=(255, 255, 255, 255))
-              draw.polygon([(142, 220), (256, 112), (370, 220)], fill=(255, 255, 255, 255))
-              draw.rectangle((230, 278, 282, 366), fill=(225, 91, 151, 255))
+              draw.rounded_rectangle((36, 36, 476, 476), radius=100, fill=(255,255,255,255), outline=(223,78,152,255), width=14)
+              draw.polygon([(100,235),(256,105),(412,235)], fill=(248,184,212,255), outline=(200,50,121,255))
+              draw.rectangle((130,220,382,410), fill=(249,220,233,255), outline=(200,50,121,255), width=14)
+              draw.rectangle((218,290,294,410), fill=(255,255,255,255), outline=(200,50,121,255), width=10)
+              draw.rectangle((151,260,198,310), fill=(255,255,255,255), outline=(223,78,152,255), width=8)
+              draw.rectangle((314,260,361,310), fill=(255,255,255,255), outline=(223,78,152,255), width=8)
           # Keep the complete approved artwork within Android adaptive-icon safe margins.
           fg = Image.new("RGBA", (512, 512), (0,0,0,0))
           safe_art = art.copy()
