@@ -1454,7 +1454,7 @@ function downloadReportPDF(){
  const restore=()=>{if(restored)return;restored=true;document.body.classList.remove('report-print-mode');folds.forEach((x,i)=>x.open=wasOpen[i]);window.removeEventListener('afterprint',restore)};
  window.addEventListener('afterprint',restore);
  if(window.AndroidPrint&&typeof window.AndroidPrint.printReport==='function'){
-  window.AndroidPrint.printReport();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(()=>window.AndroidPrint.printReport(),250)));
   setTimeout(()=>{if(!restored)restore()},60000);
  }else{
   window.focus();setTimeout(()=>window.print(),300);
