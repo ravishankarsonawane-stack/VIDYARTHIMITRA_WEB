@@ -1775,4 +1775,22 @@ window.setTimeout(function(){
  }
 },7000);
 </script>
+
+<!-- gru-household-only-runtime-v2: APK-only household interface safeguards; no stored data is deleted -->
+<style id="gru-household-only-runtime-v2">
+/* Household-only navigation and forms: suppress vehicle/rickshaw controls in Gruhini */
+[data-profile="rickshaw"],[data-profile="my"],.profile-choice[data-profile="rickshaw"],.profile-choice-main[data-profile="my"],
+#speedMeter,#speedometer,#kmMeter,#km-meter,#vehiclePanel,#rickshawPanel,[data-section="rickshaw"],[data-area="rickshaw"]{display:none!important}
+#area option[value="rickshaw"],#area option[value="personal"],#catArea option[value="rickshaw"],#catArea option[value="personal"],#reportArea option[value="rickshaw"],#reportArea option[value="all"]{display:none!important}
+</style>
+<script id="gru-household-only-runtime-v2">
+(function(){
+ function enforceHouseholdOnly(){
+  ['area','catArea','reportArea'].forEach(function(id){var s=document.getElementById(id);if(!s)return;Array.from(s.options).forEach(function(o){if(['rickshaw','personal','all'].includes(o.value))o.remove()});if(id==='area'||id==='catArea')s.value='home';else if(s.value==='')s.value='home'});
+  document.querySelectorAll('[data-profile="rickshaw"],[data-profile="my"],#speedMeter,#speedometer,#kmMeter,#km-meter,#vehiclePanel,#rickshawPanel,[data-section="rickshaw"],[data-area="rickshaw"]').forEach(function(el){el.hidden=true;el.style.setProperty('display','none','important')});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',enforceHouseholdOnly);else enforceHouseholdOnly();
+ window.addEventListener('pageshow',enforceHouseholdOnly);
+})();
+</script>
 </body></html>
