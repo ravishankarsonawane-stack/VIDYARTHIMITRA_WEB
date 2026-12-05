@@ -214,9 +214,9 @@ jobs:
                       @JavascriptInterface public void printReport() {
                           runOnUiThread(() -> {
                               PrintManager manager = (PrintManager)getSystemService(Context.PRINT_SERVICE);
-                              if (manager != null) manager.print("Hishob_Sarathi_Report",
+                              if (manager != null) webView.postDelayed(() -> manager.print("Hishob_Sarathi_Report",
                                   webView.createPrintDocumentAdapter("Hishob Sarathi Report"),
-                                  new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+                                  new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build()), 700);
                           });
                       }
                   }, "AndroidPrint");
