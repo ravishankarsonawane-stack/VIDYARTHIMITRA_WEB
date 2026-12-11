@@ -1703,6 +1703,7 @@ async function loadSectionPhotos(){try{if(!window.dailyCloudUser||!store)return;
 if(ready()){
  auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(()=>{
   auth.onAuthStateChanged(async u=>{
+   try{await gateAuthReady(u)}catch(gateError){gateStep('loginGoogleStep');gateMessage('लॉगिन तपासणी अयशस्वी: '+(gateError&&gateError.message?gateError.message:gateError))}
    if(u&&(u.email||u.phoneNumber)){
     window.dailyCloudUser=u;
     const email=u.email||u.phoneNumber||'Google खाते';
