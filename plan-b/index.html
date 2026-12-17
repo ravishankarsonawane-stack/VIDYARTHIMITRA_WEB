@@ -400,7 +400,28 @@ window.addEventListener('popstate',e=>{let id=e.state&&e.state.vmPage?e.state.vm
 function dateObj(v){return v?new Date(v+'T00:00:00'):new Date()}
 function dueMonths(join){if(!join)return 12;let m=dateObj(join).getMonth();let academicIndex=(m-5+12)%12;return 12-academicIndex}
 function calcAnnual(){let m=+sMonthly.value||0,n=dueMonths(sJoin.value);sAnnual.value=m*n;annualHint.textContent=`Joining month नुसार ${n} महिन्यांची फी × ₹${m} = ₹${m*n}. Academic Year: June–May.`}
-function saveStudent(){let name=sName.value.trim(),join=sJoin.value;if(!name||!join)return alert('नाव आणि Joining Date भरा / Enter name and joining date');let id=editStudentId.value||('s'+Date.now());let st={id,name,joiningDate:join,monthlyFee:+sMonthly.value||0,annualFee:+sAnnual.value||0,contacts:[c1.value,c2.value,c3.value].filter(Boolean),oldBalance:+sOld.value||0,notes:sNotes.value||'',active:true};let idx=db.students.findIndex(x=>x.id===id);if(idx>=0)db.students[idx]=st;else db.students.push(st);persist();clearStudentForm();alert('विद्यार्थी सेव्ह झाला / Student saved')}
+function reallocateStudentPayments(student){
+ let sid=String(student.id),fee=Math.max(0,Number(student.monthlyFee)||0),start=academicIndexFromDate(student.joiningDate),months=ACADEMIC_MONTHS.slice(start),used=Object.create(null),all=db.payments.filter(p=>String(p.studentId)===sid);
+ let eligible=all.filter(p=>p.type==='monthly'||(p.type==='custom'&&/^Carry Forward/i.test(String(p.month||''))));
+ let groups=new Map();
+ eligible.forEach(p=>{let match=String(p.receipt||'').match(/^(AS-\d{8})-(\d+|C)$/),key=p.transactionId||((match&&match[1])?match[1]+'|'+p.date+'|'+p.mode:p.id);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p)});
+ let ordered=[...groups.values()].sort((a,b)=>String(a[0].date||'').localeCompare(String(b[0].date||''))||String(a[0].id||'').localeCompare(String(b[0].id||'')));
+ let keep=new Set();
+ ordered.forEach((items,gi)=>{
+  items.sort((a,b)=>String(a.id||'').localeCompare(String(b.id||'')));
+  let total=items.reduce((n,p)=>n+Math.max(0,Number(p.amount)||0),0),remaining=total,alloc=[];
+  months.forEach(month=>{if(remaining<=0||fee<=0)return;let due=Math.max(0,fee-(used[month]||0));if(due<=0)return;let amount=Math.min(due,remaining);alloc.push({month,amount});used[month]=(used[month]||0)+amount;remaining-=amount});
+  let outputs=alloc.slice();if(remaining>0)outputs.push({month:'Carry Forward / पुढील बाकी',amount:remaining,custom:true});
+  outputs.forEach((part,i)=>{
+   let p=items[i]||Object.assign({},items[0],{id:'p_realloc_'+Date.now()+'_'+gi+'_'+i,receipt:(String(items[0].receipt||'AS-'+String(Date.now()).slice(-8)).replace(/-\d+$|-[CR]$/,'')+'-R'+(i+1))});
+   p.type=part.custom?'custom':'monthly';p.month=part.month;p.amount=Number(part.amount.toFixed(2));p.studentId=sid;
+   if(!p.transactionId&&items[0].transactionId)p.transactionId=items[0].transactionId;
+   if(!items[i])db.payments.push(p);keep.add(p.id);
+  });
+  items.forEach(p=>{if(!keep.has(p.id))db.payments=db.payments.filter(x=>x.id!==p.id)});
+ });
+}
+function saveStudent(){let name=sName.value.trim(),join=sJoin.value;if(!name||!join)return alert('नाव आणि Joining Date भरा / Enter name and joining date');let id=editStudentId.value||('s'+Date.now());let st={id,name,joiningDate:join,monthlyFee:+sMonthly.value||0,annualFee:+sAnnual.value||0,contacts:[c1.value,c2.value,c3.value].filter(Boolean),oldBalance:+sOld.value||0,notes:sNotes.value||'',active:true};let idx=db.students.findIndex(x=>x.id===id);if(idx>=0){let previous=db.students[idx];db.students[idx]=st;if(Number(previous.monthlyFee||0)!==Number(st.monthlyFee||0)||String(previous.joiningDate)!==String(st.joiningDate))reallocateStudentPayments(st)}else db.students.push(st);persist();clearStudentForm();alert('विद्यार्थी सेव्ह झाला / Student saved')}
 function clearStudentForm(){['editStudentId','sName','sJoin','sMonthly','sAnnual','c1','c2','c3','sOld','sNotes'].forEach(id=>document.getElementById(id).value='');annualHint.textContent=''}
 function renderStudents(){let q=(studentSearch.value||'').toLowerCase();studentsList.innerHTML=db.students.filter(s=>(s.name+' '+(s.contacts||[]).join(' ')).toLowerCase().includes(q)).map(s=>'<div class="row"><div><b>'+esc(s.name)+'</b><div class="small">Joining: '+esc(s.joiningDate||'—')+' · ₹'+Number(s.monthlyFee||0).toLocaleString('en-IN')+'/month · '+esc((s.contacts||[]).join(', '))+'</div></div><div class="actions"><button class="btn light" onclick="editStudent(\''+s.id+'\')">✏️ Edit</button><button class="btn" onclick="openFeeFor(\''+s.id+'\')">💰 Fee</button><button class="btn green" onclick="openStudentFullReport(\''+s.id+'\')">📁 संपूर्ण फोल्डर / Report</button><button class="btn red" onclick="deleteStudent(\''+s.id+'\')">🗑️ विद्यार्थी Delete</button></div></div>').join('')||'<p class="small">विद्यार्थी सापडला नाही / No student</p>';fStudent.innerHTML='<option value="">— विद्यार्थी निवडा / Select Student —</option>'+db.students.map(s=>'<option value="'+s.id+'">'+esc(s.name)+' · '+esc((s.contacts||[])[0]||'')+'</option>').join('')}
 function openStudentFullReport(id){go('reports');showStudentReport(id);setTimeout(()=>{let el=document.getElementById('studentDetail');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},100)}
