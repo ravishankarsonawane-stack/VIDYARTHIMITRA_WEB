@@ -401,7 +401,7 @@ function dateObj(v){return v?new Date(v+'T00:00:00'):new Date()}
 function dueMonths(join){if(!join)return 12;let m=dateObj(join).getMonth();let academicIndex=(m-5+12)%12;return 12-academicIndex}
 function calcAnnual(){let m=+sMonthly.value||0,n=dueMonths(sJoin.value);sAnnual.value=m*n;annualHint.textContent=`Joining month नुसार ${n} महिन्यांची फी × ₹${m} = ₹${m*n}. Academic Year: June–May.`}
 function reallocateStudentPayments(student){
- let sid=String(student.id),fee=Math.max(0,Number(student.monthlyFee)||0),start=academicIndexFromDate(student.joiningDate),months=ACADEMIC_MONTHS.slice(start),used=Object.create(null),all=db.payments.filter(p=>String(p.studentId)===sid);
+ let sid=String(student.id),fee=Math.max(0,Number(student.monthlyFee)||0),all=db.payments.filter(p=>String(p.studentId)===sid),priorMonths=all.filter(p=>p.type==='monthly'&&ACADEMIC_MONTHS.includes(p.month)).map(p=>ACADEMIC_MONTHS.indexOf(p.month)),start=priorMonths.length?Math.min(...priorMonths):academicIndexFromDate(student.joiningDate),months=ACADEMIC_MONTHS.slice(start),used=Object.create(null);
  let eligible=all.filter(p=>p.type==='monthly'||(p.type==='custom'&&/^Carry Forward/i.test(String(p.month||''))));
  let groups=new Map();
  eligible.forEach(p=>{let match=String(p.receipt||'').match(/^(AS-\d{8})-(\d+|C)$/),key=p.transactionId||((match&&match[1])?match[1]+'|'+p.date+'|'+p.mode:p.id);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p)});
