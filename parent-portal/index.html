@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#123b70">
+<title>विद्यार्थीमित्र — पालक फी पोर्टल</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif;color:#17243a;background:#f3f6fb}
+*{box-sizing:border-box}body{margin:0}.top{background:linear-gradient(135deg,#123b70,#1766a8);color:#fff;padding:24px 18px 30px}
+.wrap{max-width:760px;margin:auto}.brand{font-size:13px;opacity:.9;letter-spacing:.3px}.top h1{font-size:25px;margin:8px 0 4px}.top p{margin:0;font-size:14px;opacity:.9}
+main{max-width:760px;margin:-14px auto 40px;padding:0 14px}.panel{background:#fff;border:1px solid #e4eaf2;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 5px 18px #17365d0b}
+.notice{font-size:14px;line-height:1.6}.muted{color:#68778d;font-size:13px}.status{display:flex;gap:10px;align-items:flex-start}.dot{width:10px;height:10px;border-radius:50%;background:#d99a24;margin-top:6px;flex:none}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:#f5f8fc;border-radius:12px;padding:13px}.metric span{display:block;color:#63728a;font-size:12px}.metric strong{display:block;font-size:22px;margin-top:5px;color:#173d70}
+h2{font-size:17px;margin:0 0 13px}.row{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #edf1f6;font-size:14px}.row:last-child{border:0}.empty{text-align:center;color:#66758b;padding:18px 8px;font-size:14px}
+footer{text-align:center;color:#7a8798;font-size:12px;padding:4px 18px 24px}
+[hidden]{display:none!important}@media(max-width:420px){.top h1{font-size:22px}.grid{gap:8px}.metric strong{font-size:20px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><div class="brand">विद्यार्थीमित्र</div><h1>पालक फी पोर्टल</h1><p>आपल्या विद्यार्थ्याच्या फीचा हिशोब आणि पावत्या</p></div></header>
+<main>
+<section id="loading" class="panel notice"><div class="status"><span class="dot"></span><div><strong>सुरक्षित जोडणी तपासत आहोत…</strong><div class="muted">कृपया थोडा वेळ थांबा.</div></div></div></section>
+<section id="unavailable" class="panel notice" hidden><strong id="message">पालक पोर्टलची सेवा अद्याप जोडलेली नाही.</strong><p class="muted">ही चाचणी आवृत्ती आहे. तुमचा फी डेटा येथे दाखवला जात नाही. कृपया शाळा/प्रशासकाशी संपर्क साधा.</p></section>
+<div id="content" hidden>
+<section class="panel"><div class="muted">विद्यार्थी</div><h2 id="studentName">—</h2><div class="muted" id="studentMeta"></div></section>
+<section class="panel"><h2>फीचा सारांश</h2><div class="grid">
+<div class="metric"><span>एकूण फी</span><strong id="total">₹—</strong></div>
+<div class="metric"><span>एकूण जमा</span><strong id="paid">₹—</strong></div>
+<div class="metric"><span>चालू वर्षाची बाकी</span><strong id="currentDue">₹—</strong></div>
+<div class="metric"><span>मागील वर्षाची बाकी</span><strong id="oldDue">₹—</strong></div>
+</div></section>
+<section class="panel"><h2>पेमेंट हिस्टरी</h2><div id="payments" class="empty">पेमेंट नोंदी उपलब्ध नाहीत.</div></section>
+<p class="muted">ही फक्त पाहण्यासाठीची सुविधा आहे. पालकांना नोंदी बदलता किंवा हटवता येणार नाहीत.</p>
+</div>
+</main>
+<footer>विद्यार्थीमित्र • सुरक्षित पालक प्रवेश</footer>
+<script>
+/*
+  Backend contract (not yet deployed):
+  GET {API_BASE}/v1/parent/me
+  Authorization: Bearer <opaque, revocable student token>
+  Response: {student:{name,className?},summary:{totalFees,paid,currentDue,oldDue},payments:[{date,amount,mode,receiptNo?}]}
+  Never put student IDs or private records in the public URL or static files.
+*/
+const API_BASE = window.PARENT_PORTAL_API_BASE || "";
+const token = location.hash.startsWith("#access=") ? decodeURIComponent(location.hash.slice(8)) : "";
+const loading = document.getElementById("loading");
+const unavailable = document.getElementById("unavailable");
+const content = document.getElementById("content");
+const money = n => "₹" + Number(n || 0).toLocaleString("en-IN");
+function fail(message){loading.hidden=true;content.hidden=true;unavailable.hidden=false;document.getElementById("message").textContent=message;}
+function show(data){
+ const s=data.student||{},v=data.summary||{};
+ document.getElementById("studentName").textContent=s.name||"—";
+ document.getElementById("studentMeta").textContent=s.className||"";
+ for(const [id,val] of [["total",v.totalFees],["paid",v.paid],["currentDue",v.currentDue],["oldDue",v.oldDue]])document.getElementById(id).textContent=money(val);
+ const host=document.getElementById("payments");host.replaceChildren();
+ const list=Array.isArray(data.payments)?data.payments:[];
+ if(!list.length){host.className="empty";host.textContent="अद्याप पेमेंट नोंदी उपलब्ध नाहीत."}
+ else {host.className="";list.forEach(p=>{const r=document.createElement("div");r.className="row";const left=document.createElement("span");left.textContent=[p.date,p.mode,p.receiptNo].filter(Boolean).join(" • ");const right=document.createElement("strong");right.textContent=money(p.amount);r.append(left,right);host.append(r)})}
+ loading.hidden=true;unavailable.hidden=true;content.hidden=false;
+}
+async function init(){
+ if(!token){fail("पालक प्रवेश लिंक योग्य नाही किंवा अपूर्ण आहे.");return}
+ if(!API_BASE){fail("पालक पोर्टलची सुरक्षित सर्व्हर सेवा अद्याप जोडलेली नाही.");return}
+ try{const response=await fetch(API_BASE.replace(/\/$/,"")+"/v1/parent/me",{headers:{Authorization:"Bearer "+token},cache:"no-store"});if(!response.ok)throw new Error(response.status===401||response.status===403?"ही पालक लिंक अवैध किंवा बंद करण्यात आली आहे.":"माहिती सध्या मिळू शकत नाही.");show(await response.json())}
+ catch(e){fail(e.message||"सध्या जोडणी होत नाही. कृपया नंतर प्रयत्न करा.")}
+}
+init();
+</script>
+</body></html>
