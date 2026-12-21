@@ -8,7 +8,7 @@
 <style>
 :root{font-family:system-ui,-apple-system,"Noto Sans Devanagari",sans-serif;color:#17243a;background:#f3f6fb}
 *{box-sizing:border-box}body{margin:0}.top{background:linear-gradient(135deg,#123b70,#1766a8);color:#fff;padding:24px 18px 30px}
-.wrap{max-width:760px;margin:auto}.brand{font-size:13px;opacity:.9;letter-spacing:.3px}.top h1{font-size:25px;margin:8px 0 4px}.top p{margin:0;font-size:14px;opacity:.9}
+.wrap{max-width:760px;margin:auto}.brand{display:flex;align-items:center;gap:12px;font-size:13px;opacity:.95;letter-spacing:.3px}.brand img{width:62px;height:62px;object-fit:contain;border-radius:50%;border:3px solid #f5bd22;background:#fff;box-shadow:0 2px 10px #001b3b55;flex:none}.brand-copy{min-width:0}.top h1{font-size:25px;margin:8px 0 4px}.top p{margin:0;font-size:14px;opacity:.9}.qr-note{border:1px dashed #9bb5d2;border-radius:12px;padding:13px;background:#f5f9ff;color:#29496f;font-size:14px;line-height:1.55}.qr-note strong{display:block;color:#123b70;margin-bottom:4px}
 main{max-width:760px;margin:-14px auto 40px;padding:0 14px}.panel{background:#fff;border:1px solid #e4eaf2;border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 5px 18px #17365d0b}
 .notice{font-size:14px;line-height:1.6}.muted{color:#68778d;font-size:13px}.status{display:flex;gap:10px;align-items:flex-start}.dot{width:10px;height:10px;border-radius:50%;background:#d99a24;margin-top:6px;flex:none}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:#f5f8fc;border-radius:12px;padding:13px}.metric span{display:block;color:#63728a;font-size:12px}.metric strong{display:block;font-size:22px;margin-top:5px;color:#173d70}
@@ -18,7 +18,7 @@ footer{text-align:center;color:#7a8798;font-size:12px;padding:4px 18px 24px}
 </style>
 </head>
 <body>
-<header class="top"><div class="wrap"><div class="brand">विद्यार्थीमित्र</div><h1>पालक फी पोर्टल</h1><p>आपल्या विद्यार्थ्याच्या फीचा हिशोब आणि पावत्या</p></div></header>
+<header class="top"><div class="wrap"><div class="brand"><img src="../icon.jpg?v=2" alt="विद्यार्थीमित्र अधिकृत लोगो"><div class="brand-copy"><strong>विद्यार्थीमित्र</strong><div style="font-size:11px;letter-spacing:1.5px">VIDYARTHIMITRA</div></div></div><h1>पालक फी पोर्टल</h1><p>आपल्या विद्यार्थ्याच्या फीचा हिशोब आणि पावत्या</p></div></header>
 <main>
 <section id="loading" class="panel notice"><div class="status"><span class="dot"></span><div><strong>सुरक्षित जोडणी तपासत आहोत…</strong><div class="muted">कृपया थोडा वेळ थांबा.</div></div></div></section>
 <section id="unavailable" class="panel notice" hidden><strong id="message">पालक पोर्टलची सेवा अद्याप जोडलेली नाही.</strong><p class="muted">ही चाचणी आवृत्ती आहे. तुमचा फी डेटा येथे दाखवला जात नाही. कृपया शाळा/प्रशासकाशी संपर्क साधा.</p></section>
@@ -30,6 +30,7 @@ footer{text-align:center;color:#7a8798;font-size:12px;padding:4px 18px 24px}
 <div class="metric"><span>चालू वर्षाची बाकी</span><strong id="currentDue">₹—</strong></div>
 <div class="metric"><span>मागील वर्षाची बाकी</span><strong id="oldDue">₹—</strong></div>
 </div></section>
+<section class="panel"><h2>QR द्वारे फी भरणा</h2><div class="qr-note"><strong>QR स्कॅन आणि पेमेंट सुविधा जोडण्याची तयारी सुरू आहे.</strong>सध्या येथे कोणताही बनावट QR किंवा UPI ID दाखवलेला नाही. प्रत्यक्ष पेमेंट सुरू करण्यासाठी अधिकृत BharatPe QR / UPI तपशील आणि पेमेंटची खात्री करणारी सुरक्षित सेवा जोडणे आवश्यक आहे.</div></section>
 <section class="panel"><h2>पेमेंट हिस्टरी</h2><div id="payments" class="empty">पेमेंट नोंदी उपलब्ध नाहीत.</div></section>
 <p class="muted">ही फक्त पाहण्यासाठीची सुविधा आहे. पालकांना नोंदी बदलता किंवा हटवता येणार नाहीत.</p>
 </div>
