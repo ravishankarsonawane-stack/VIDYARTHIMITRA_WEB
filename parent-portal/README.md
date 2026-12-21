@@ -1,4 +1,4 @@
-# Parent Fee Portal — Read-only foundation
+# Parent Fee Portal — read-only foundation
 
 ## Product contract
 - Parent access is read-only. No fee/payment/student edits, creates, or deletes.
@@ -20,13 +20,29 @@
 - Plan B README and UI explicitly describe independent local storage and JSON backup/restore. Its current Android workflow builds APK from the root `index.html`; the inspected workflow does not add a shared database integration.
 - Therefore, current Web App and APK are not using one shared authoritative database. The existing Web App Cloud Backup cannot safely be assumed to provide conflict-safe two-way synchronization or per-student parent access.
 
+## UI foundation added
+- `parent-portal/index.html` is a separate, mobile-friendly, read-only Marathi portal shell.
+- It has display areas for student identity, total fees, total paid, current-year balance, previous-year balance, and payment history.
+- It accepts an opaque access token in the URL fragment (`#access=...`) and sends it only as a Bearer token to a future API. It does not store the token in localStorage.
+- It does not contain student records and does not display sample/fake fee data.
+- The API base is intentionally unconfigured. Until a secure backend is implemented, the page displays that the service is not connected. This is a UI foundation only, not a working parent service.
+
+## API contract for the next backend stage
+- `GET /v1/parent/me`
+- Authorization: `Bearer <opaque, revocable student token>`
+- Expected response: `{ student: { name, className? }, summary: { totalFees, paid, currentDue, oldDue }, payments: [{ date, amount, mode, receiptNo? }] }`
+- The backend must resolve the token to one student, verify it is active, and return only that student's permitted fields. Never trust a student ID supplied by the browser.
+- Production deployment must use HTTPS, no-store responses, token rotation/revocation, rate limiting, and server-side authorization. A static page alone is not a security boundary.
+
 ## Implementation sequence
-1. Design and verify a shared, authenticated data path for admin writes and per-student parent reads, including revocation and Firestore Security Rules.
-2. Decide and test how both apps will publish payment create/edit/delete events without one device overwriting another device's newer data. Include stable payment IDs, idempotency, offline retry, fee/student edits, and confirmed UPI status.
-3. Add parent portal as a separate deployment/branch; keep it read-only.
-4. Connect admin payment create/edit/delete events from both Web and APK to the shared source; include cash and all payment modes.
+1. Verify Firebase project ownership, billing plan, and supported server-side options; do not assume Cloud Functions are available on Spark.
+2. Design and test the shared, authenticated data path for admin writes and per-student parent reads, including revocation and security rules.
+3. Connect admin payment create/edit/delete events from both Web and APK without whole-snapshot overwrites. Include stable payment IDs, idempotency, offline retry, fee/student edits, and confirmed UPI status.
+4. Connect the portal UI to the verified API and implement receipt access.
 5. Test student isolation, balance calculations, payment edits/deletes, offline/retry behavior, and confirmed UPI state using test records only.
 6. Only after review and explicit approval, merge/deploy and enable real parent links.
 
 ## Current status
-Foundation branch and implementation plan only. No production code, live data, Firebase rules, or deployed portal have been changed. The next implementation decision depends on verifying the available Firebase project/plan and selecting a secure backend path; do not assume Cloud Functions are available on the current billing tier.
+- Completed: isolated branch, repository investigation, and read-only portal UI shell.
+- Pending: verified backend/API, Firestore rules or equivalent authorization, shared Web/APK sync, receipt access, automated/manual security tests.
+- No production code, live data, Firebase rules, or deployed portal have been changed.
