@@ -6,7 +6,7 @@ const keyOf = p => String(p.transactionId || p.id);
 function previewWeb(db, options = {}) {
   const issues = [], events = [], unapplied = [], students = [];
   const year = String(options.academicYear || db.meta?.academicYear || '');
-  if (!/^\\d{4}-\\d{2}$/.test(year)) issues.push({code:'ACADEMIC_YEAR_REQUIRED',message:'Web app academic year must be confirmed.'});
+  if (!/^\d{4}-\d{2}$/.test(year)) issues.push({code:'ACADEMIC_YEAR_REQUIRED',message:'Web app academic year must be confirmed.'});
   for (const s of (db.students || [])) {
     students.push({id:String(s.id),name:s.name,monthlyFee:Number(s.monthlyFee||0),
       openingOldBalance:null,oldBalanceStatus:'UNRESOLVED',
@@ -51,14 +51,14 @@ function previewWeb(db, options = {}) {
 function previewPlanB(db, options = {}) {
   const issues=[],events=[],students=[];
   const year=String(options.academicYear||'');
-  if(!/^\\d{4}-\\d{2}$/.test(year))issues.push({code:'ACADEMIC_YEAR_REQUIRED',message:'Confirm Plan B academic year.'});
+  if(!/^\d{4}-\d{2}$/.test(year))issues.push({code:'ACADEMIC_YEAR_REQUIRED',message:'Confirm Plan B academic year.'});
   for(const s of (db.students||[]))students.push({id:String(s.id),name:s.name,
     openingOldBalance:round(s.old),oldBalanceStatus:'AVAILABLE_FROM_PLAN_B_SCHEMA',
     monthlyFee:round(s.fee),joiningDate:s.join});
   for(const p of (db.payments||[])) {
     const allocations=[];
     for(const a of (p.alloc||[])) {
-      const parts=String(a.ym||'').match(/^(\\d{4})-(\\d{2})$/);
+      const parts=String(a.ym||'').match(/^(\d{4})-(\d{2})$/);
       const monthIndex=parts?Number(parts[2])-1:-1;
       const month=parts?new Date(Number(parts[1]),monthIndex,1).toLocaleString('en-US',{month:'long',timeZone:'UTC'}):'';
       if(!parts||monthIndex<0||monthIndex>11){issues.push({code:'PLANB_INVALID_MONTH_KEY',paymentId:p.id,message:'Invalid alloc.ym calendar key.'});continue;}
