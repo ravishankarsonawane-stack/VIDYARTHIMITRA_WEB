@@ -1,0 +1,26 @@
+name: Shared Ledger Prototype Tests
+
+on:
+  push:
+    branches:
+      - safe-shared-ledger-dev-2026-12-22
+    paths:
+      - 'src/fee-ledger.js'
+      - 'tests/fee-ledger.test.js'
+      - '.github/workflows/shared-ledger-tests.yml'
+  pull_request:
+    paths:
+      - 'src/fee-ledger.js'
+      - 'tests/fee-ledger.test.js'
+      - '.github/workflows/shared-ledger-tests.yml'
+
+jobs:
+  fee-ledger-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run ledger unit tests
+        run: node --test tests/fee-ledger.test.js
