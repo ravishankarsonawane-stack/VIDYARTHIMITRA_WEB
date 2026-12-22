@@ -22,7 +22,8 @@ test('actual payment event is immutable and allocation must reconcile exactly', 
   ]});
   assert.equal(p.amount,2400);
   assert.throws(()=>L.makePaymentEvent({studentId:'s1',date:'2026-08-10',amount:2400,allocations:[{bucket:'monthly',academicYear:'2026-27',month:'August',amount:2300}]}),/equal actual payment/);
-  try { p.amount=800; } catch (_) {}\n  assert.equal(p.amount,2400);
+  try { p.amount=800; } catch (_) {}
+  assert.equal(p.amount,2400);
 });
 test('old balance and monthly collections are reported separately; multiple receipts sum actual amounts', () => {
   const student={id:'s1',joiningDate:'2026-06-01',monthlyFee:900,oldBalance:5000};
