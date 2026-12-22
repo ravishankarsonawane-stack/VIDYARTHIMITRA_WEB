@@ -28,3 +28,19 @@ test('Plan B advance remains flagged and is never silently assigned to a month',
  const r=previewPlanB({students:[],payments:[{id:'b2',sid:'s1',date:'2026-08-10',amt:1000,alloc:[{sid:'s1',ym:'2026-08',amt:800}],oldalloc:[],advance:200}]},{academicYear:'2026-27'});
  assert.ok(r.issues.some(x=>x.code==='PLANB_ADVANCE_REVIEW'));assert.equal(r.events.length,0);
 });
+test('Plan B rejects allocations assigned to a different student',()=>{
+ const r=previewPlanB({students:[{id:'s1',name:'One',fee:800,old:0}],payments:[
+  {id:'b3',sid:'s1',date:'2026-08-10',amt:800,method:'Cash',alloc:[{sid:'other',ym:'2026-08',amt:800}],oldalloc:[],advance:0}
+ ]},{academicYear:'2026-27'});
+ assert.equal(r.events.length,0);
+ assert.ok(r.issues.some(x=>x.code==='PLANB_ALLOCATION_STUDENT_MISMATCH'));
+ assert.ok(r.issues.some(x=>x.code==='PLANB_UNKNOWN_STUDENT'));
+});
+test('web split rows with conflicting student or date cannot be merged into one transaction',()=>{
+ const r=previewWeb({meta:{academicYear:'2026-27'},students:[],payments:[
+  {id:'w1',transactionId:'same',studentId:'s1',type:'monthly',month:'August',date:'2026-08-10',amount:500},
+  {id:'w2',transactionId:'same',studentId:'s2',type:'monthly',month:'August',date:'2026-08-11',amount:500}
+ ]},{monthYearByPaymentId:{w1:{academicYear:'2026-27'},w2:{academicYear:'2026-27'}}});
+ assert.equal(r.events.length,0);
+ assert.ok(r.issues.some(x=>x.code==='WEB_TRANSACTION_METADATA_MISMATCH'));
+});
