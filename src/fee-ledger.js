@@ -14,7 +14,7 @@
   function academicMonths(year) {
     const start = Number(String(year).slice(0,4));
     if (!Number.isInteger(start)) throw new Error('Invalid academic year; expected YYYY-YY');
-    return MONTHS.map((month, i) => ({ key: start + (i < 6 ? 0 : 1) + '-' + String(((i + 5) % 12) + 1).padStart(2,'0'), month, index:i }));
+    return MONTHS.map((month, i) => ({ key: start + (i < 7 ? 0 : 1) + '-' + String(((i + 5) % 12) + 1).padStart(2,'0'), month, index:i }));
   }
   function normalizeFeeChanges(student) {
     const changes = (student.feeChanges || []).map(x => ({ effectiveMonth:id(x.effectiveMonth), monthlyFee:money(x.monthlyFee) }));
