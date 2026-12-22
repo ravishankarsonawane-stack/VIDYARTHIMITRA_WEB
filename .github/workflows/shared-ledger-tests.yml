@@ -7,11 +7,15 @@ on:
     paths:
       - 'src/fee-ledger.js'
       - 'tests/fee-ledger.test.js'
+      - 'src/migration-dry-run.js'
+      - 'tests/migration-dry-run.test.js'
       - '.github/workflows/shared-ledger-tests.yml'
   pull_request:
     paths:
       - 'src/fee-ledger.js'
       - 'tests/fee-ledger.test.js'
+      - 'src/migration-dry-run.js'
+      - 'tests/migration-dry-run.test.js'
       - '.github/workflows/shared-ledger-tests.yml'
 
 jobs:
@@ -22,5 +26,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Run ledger unit tests
-        run: node --test tests/fee-ledger.test.js
+      - name: Run ledger and migration dry-run tests
+        run: node --test tests/*.test.js
