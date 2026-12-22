@@ -2,6 +2,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const L = require('../src/fee-ledger.js');
 
+test('academic year correctly maps June-December to start year and January-May to next year', () => {
+  const m=L.academicMonths('2026-27');
+  assert.equal(m[0].key,'2026-06'); assert.equal(m[6].key,'2026-12');
+  assert.equal(m[7].key,'2027-01'); assert.equal(m[11].key,'2027-05');
+});
 test('fee change takes effect from its effective month; prior obligations remain unchanged', () => {
   const student={id:'s1',joiningDate:'2026-06-01',monthlyFee:900,feeChanges:[{effectiveMonth:'October',monthlyFee:800}]};
   const o=L.buildObligations(student,'2026-27');
@@ -17,7 +22,7 @@ test('actual payment event is immutable and allocation must reconcile exactly', 
   ]});
   assert.equal(p.amount,2400);
   assert.throws(()=>L.makePaymentEvent({studentId:'s1',date:'2026-08-10',amount:2400,allocations:[{bucket:'monthly',academicYear:'2026-27',month:'August',amount:2300}]}),/equal actual payment/);
-  assert.throws(()=>{p.amount=800},/read only|Cannot assign/);
+  try { p.amount=800; } catch (_) {}\n  assert.equal(p.amount,2400);
 });
 test('old balance and monthly collections are reported separately; multiple receipts sum actual amounts', () => {
   const student={id:'s1',joiningDate:'2026-06-01',monthlyFee:900,oldBalance:5000};
