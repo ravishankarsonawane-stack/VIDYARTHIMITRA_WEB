@@ -296,6 +296,35 @@ body{background-attachment:fixed!important}
 .dash-fold[open]>summary{border-bottom:1px solid #d7e6f3}.dash-fold[open]>summary .folder-arrow{transform:rotate(180deg)}
 .dash-fold-content{padding:1px 10px 10px}.dash-fold-content>.panel{box-shadow:none;margin:8px 0 0;padding:12px}
 @media(max-width:380px){.dash-fold>summary{padding:11px 12px}.dash-fold-content{padding:1px 7px 8px}}
+
+/* Compact mobile layout: reduce vertical scrolling without hiding features */
+@media(max-width:520px){
+  .hero{padding:13px 14px 14px!important}
+  .hero h1{font-size:21px!important;margin:4px 0 2px!important}
+  .hero p{font-size:11px!important}
+  .wrap{padding:8px 9px 14px!important}
+  .totals{gap:7px!important}
+  .total{min-height:66px!important;padding:9px 10px!important;border-radius:12px!important}
+  .total span{font-size:10px!important}
+  .total strong{font-size:18px!important;margin-top:2px!important}
+  .panel{padding:11px!important;margin:8px 0!important;border-radius:14px!important}
+  .panel h2{font-size:14px!important;margin-bottom:8px!important}
+  label{margin:6px 0 3px!important;font-size:11px!important}
+  input,select,textarea{padding:9px 10px!important;border-radius:9px!important}
+  .row{gap:7px!important}
+  .quick{gap:7px!important}
+  button,.btn{padding:9px 10px!important;min-height:39px!important}
+  .entry{padding:8px 9px!important;margin:6px 0!important;border-radius:10px!important}
+  .entry .meta{font-size:11px!important;line-height:1.35!important}
+  .entry .amt{font-size:13px!important}
+  .month-folder,.date-folder{margin:6px 0!important;border-radius:10px!important}
+  .month-folder>summary,.date-folder>summary{padding:9px 10px!important}
+  .month-folder summary b{font-size:13px!important}
+  .date-folder summary b{font-size:12px!important}
+  .bottom{padding-top:4px!important;padding-bottom:calc(4px + env(safe-area-inset-bottom))!important}
+  .bottom button{min-height:49px!important}
+}
+
 </style><script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script><style id="reference-design-2026">
 :root{--ink:#102f52;--blue:#0d4c7b;--gold:#1679d5;--bg:#f2f8ff;--line:#d5e5f4;--muted:#60758b;--navy:#07345b;--surface:#fff}
 body{background:#f2f8ff!important;color:#153653}
